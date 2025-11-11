@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Игра Курица против врагов</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: lightblue;
+    }
+    canvas {
+      display: block;
+      background: green;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const chicken = {
+      x: 100,
+      y: canvas.height - 100,
+      size: 50,
+      speed: 5
+    };
+
+    const enemies = [];
+    let score = 0;
+
+    // создаём врагов
+    function spawnEnemy() {
+      const enemy = {
+        x: canvas.width,
+        y: Math.random() * (canvas.height - 50),
+        size: 40,
+        speed: 3 + Math.random() * 3
+      };
+      enemies.push(enemy);
+    }
+
+    // клавиши управления
+    const keys = {};
+    window.addEventListener('keydown', e => keys[e.key] = true);
+    window.addEventListener('keyup', e => keys[e.key] = false);
+
+    // рисуем курицу
+    function drawChicken() {
+      ctx.fillStyle = 'yellow';
+      ctx.beginPath();
+      ctx.arc(chicken.x, chicken.y, chicken.size / 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // рисуем врагов
+    function drawEnemies() {
+      ctx.fillStyle = 'red';
+      enemies.forEach(e => {
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.size / 2, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    // обновляем позиции
+    function update() {
+      if (keys['ArrowRight']) chicken.x += chicken.speed;
+      if (keys['ArrowLeft']) chicken.x -= chicken.speed;
+      if (keys['ArrowUp']) chicken.y -= chicken.speed;
+      if (keys['ArrowDown']) chicken.y += chicken.speed;
+
+      chicken.x = Math.max(0, Math.min(canvas.width, chicken.x));
+      chicken.y = Math.max(0, Math.min(canvas.height, chicken.y));
+
+      enemies.forEach(e => e.x -= e.speed);
+
+      // удаляем врагов и начисляем очки
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const e = enemies[i];
+        const dx = chicken.x - e.x;
+        const dy = chicken.y - e.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < (chicken.size + e.size) / 2) {
+          alert('Игра окончена! Твой счёт: ' + score);
+          document.location.reload();
+        }
+        if (e.x + e.size < 0) {
+          enemies.splice(i, 1);
+          score++;
+        }
+      }
+    }
+
+    // отображаем счёт
+    function drawScore() {
+      ctx.fillStyle = 'white';
+      ctx.font = '24px Arial';
+      ctx.fillText('Счёт: ' + score, 20, 40);
+    }
+
+    // игровой цикл
+    function gameLoop() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      update();
+      drawChicken();
+      drawEnemies();
+      drawScore();
+      requestAnimationFrame(gameLoop);
+    }
+
+    // каждые 2 секунды появляется враг
+    setInterval(spawnEnemy, 2000);
+    gameLoop();
+  </script>
+</body>
+</html>
